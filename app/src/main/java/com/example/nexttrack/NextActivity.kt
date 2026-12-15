@@ -11,9 +11,13 @@ class NextActivity : Activity() {
         val am = getSystemService(AUDIO_SERVICE) as AudioManager
         val sp = getSharedPreferences("state", MODE_PRIVATE)
         val now = System.currentTimeMillis()
+        val lastCall = sp.getLong("lastCall", 0L)
         val lastNext = sp.getLong("lastNext", 0L)
+        sp.edit().putLong("lastCall", now).apply()
 
         when {
+            // Mở trùng trong thời gian rất ngắn: bỏ qua
+            now - lastCall < DEBOUNCE_MS -> {}
             // Vừa qua bài tiếp chưa tới WINDOW_MS: quay lại bài trước
             now - lastNext < WINDOW_MS -> {
                 MediaKeys.send(this, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
@@ -22,7 +26,6 @@ class NextActivity : Activity() {
             // Nhạc đang tạm dừng: phát
             !am.isMusicActive -> {
                 MediaKeys.send(this, KeyEvent.KEYCODE_MEDIA_PLAY)
-                sp.edit().putLong("lastNext", 0L).apply()
             }
             // Đang phát: bài tiếp
             else -> {
@@ -35,6 +38,7 @@ class NextActivity : Activity() {
     }
 
     companion object {
-        const val WINDOW_MS = 3000L
+        const val WINDOW_MS = 1200L
+        const val DEBOUNCE_MS = 400L
     }
 }
